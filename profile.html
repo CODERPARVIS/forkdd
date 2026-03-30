@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Forkd — Profile</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    .profile-banner{height:170px;background:linear-gradient(135deg,#0f1a2e 0%,#0f2e1a 50%,#1a0f2e 100%);position:relative;overflow:hidden;}
+    .profile-banner::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent,transparent 30px,rgba(0,255,178,.03) 30px,rgba(0,255,178,.03) 31px);}
+    .profile-info{padding:0 28px 24px;border-bottom:1px solid var(--border);}
+    .profile-top-row{display:flex;align-items:flex-end;justify-content:space-between;margin-top:-40px;margin-bottom:16px;}
+    .profile-actions{display:flex;gap:10px;align-items:center;}
+    .profile-name{font-size:22px;font-weight:700;letter-spacing:-.03em;}
+    .profile-handle{font-size:14px;color:var(--text-3);font-family:var(--font-code);display:block;margin-bottom:10px;}
+    .profile-bio{font-size:15px;color:var(--text-2);margin-bottom:12px;max-width:480px;}
+    .profile-langs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+    .profile-stats{display:flex;gap:28px;}
+    .stat{display:flex;flex-direction:column;}
+    .stat-num{font-size:20px;font-weight:700;letter-spacing:-.03em;}
+    .stat-label{font-size:12px;color:var(--text-3);}
+    .ptabs{display:flex;border-bottom:1px solid var(--border);padding:0 24px;}
+    .ptab{background:none;border:none;border-bottom:2px solid transparent;color:var(--text-3);font-size:14px;font-weight:500;padding:13px 16px;margin-bottom:-1px;transition:all .18s;}
+    .ptab.active{color:var(--text-1);border-bottom-color:var(--accent);}
+    .ptab:hover:not(.active){color:var(--text-2);}
+    .github-connect-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--bg-1);border:1px solid var(--border);border-radius:var(--r-lg);margin:20px 24px;}
+    .gcb-left{display:flex;align-items:center;gap:12px;}
+    .gcb-title{font-size:14px;font-weight:600;}
+    .gcb-sub{font-size:12px;color:var(--text-3);}
+    .repos-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:20px 24px;}
+    .repo-card{background:var(--bg-1);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;cursor:pointer;transition:border-color .18s;}
+    .repo-card:hover{border-color:var(--border-md);}
+    .repo-name{font-size:13px;font-weight:600;color:var(--blue);font-family:var(--font-code);margin-bottom:5px;}
+    .repo-desc{font-size:12px;color:var(--text-3);margin-bottom:12px;line-height:1.5;}
+    .repo-meta{display:flex;gap:12px;font-size:11px;color:var(--text-4);font-family:var(--font-code);}
+    .lang-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:3px;}
+    .activity-list{padding:0 24px;}
+    .activity-item{display:flex;align-items:flex-start;gap:14px;padding:13px 0;border-bottom:1px solid var(--border);}
+    .act-icon{width:32px;height:32px;border-radius:8px;background:var(--bg-2);display:flex;align-items:center;justify-content:center;color:var(--text-3);flex-shrink:0;font-size:14px;}
+    .act-text{font-size:14px;color:var(--text-2);}
+    .act-link{color:var(--blue);}
+    .act-time{font-size:12px;color:var(--text-4);font-family:var(--font-code);}
+    .contrib-section{padding:20px 24px;}
+    .contrib-title{font-size:14px;font-weight:600;margin-bottom:12px;}
+    .contrib-grid{display:grid;grid-template-columns:repeat(26,1fr);gap:3px;}
+    .cc{aspect-ratio:1;border-radius:2px;background:var(--bg-3);}
+    .cc.l1{background:rgba(0,255,178,.2);}
+    .cc.l2{background:rgba(0,255,178,.4);}
+    .cc.l3{background:rgba(0,255,178,.65);}
+    .cc.l4{background:rgba(0,255,178,.9);}
+    .github-stats-row{display:flex;gap:16px;margin-bottom:16px;}
+    .gs-card{flex:1;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r);padding:12px;text-align:center;}
+    .gs-val{font-size:22px;font-weight:700;color:var(--accent);font-family:var(--font-code);}
+    .gs-label{font-size:11px;color:var(--text-3);}
+
+    /* edit modal fields */
+    .edit-modal-body .field-input+.field-input{margin-top:0;}
+  </style>
+</head>
+<body>
+  <div id="page-transition"></div>
+  <div class="app-layout">
+    <div id="sidebar-mount"></div>
+    <main class="main-col">
+      <div class="profile-banner"></div>
+      <div class="profile-info">
+        <div class="profile-top-row">
+          <div class="avatar xl" id="profile-avatar">AK</div>
+          <div class="profile-actions">
+            <button class="btn-outline" id="gh-connect-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+              Connect GitHub
+            </button>
+            <button class="btn-outline" id="edit-profile-btn">Edit Profile</button>
+          </div>
+        </div>
+        <div class="profile-name" id="p-name">Alex Kim</div>
+        <span class="profile-handle" id="p-handle">@alexkim</span>
+        <p class="profile-bio" id="p-bio">Full-stack engineer · building tools that don't suck · open source contributor</p>
+        <div class="profile-langs" id="p-langs"></div>
+        <div class="profile-stats">
+          <div class="stat"><span class="stat-num" id="p-posts">0</span><span class="stat-label">Posts</span></div>
+          <div class="stat"><span class="stat-num">248</span><span class="stat-label">Followers</span></div>
+          <div class="stat"><span class="stat-num">91</span><span class="stat-label">Following</span></div>
+          <div class="stat"><span class="stat-num" id="p-repos">—</span><span class="stat-label">Repos</span></div>
+        </div>
+      </div>
+
+      <div class="ptabs">
+        <button class="ptab active" data-tab="posts">Posts</button>
+        <button class="ptab" data-tab="repos">Repositories</button>
+        <button class="ptab" data-tab="activity">Activity</button>
+      </div>
+
+      <div id="tab-posts"><div id="my-posts"></div></div>
+      <div id="tab-repos" class="hidden"></div>
+      <div id="tab-activity" class="hidden"></div>
+    </main>
+    <div id="right-mount"></div>
+  </div>
+
+  <!-- GitHub connect modal -->
+  <div id="gh-modal" class="modal-overlay hidden">
+    <div class="modal sm">
+      <div class="modal-header">
+        <h3>Connect GitHub</h3>
+        <button class="modal-close" id="close-gh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:14px;color:var(--text-3);line-height:1.6;">Link your GitHub to showcase repos, contributions, and commit activity on your profile.</p>
+        <input type="text" class="field-input" id="gh-username" placeholder="Your GitHub username"/>
+        <ul style="list-style:none;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+          <li style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-2);">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#00FFB2" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Read public repos &amp; stars
+          </li>
+          <li style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-2);">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#00FFB2" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Show contribution graph
+          </li>
+          <li style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-2);">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#00FFB2" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Display pinned repositories
+          </li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline" id="cancel-gh">Cancel</button>
+        <button class="btn-github" style="width:auto;" id="confirm-gh">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+          Connect
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- edit profile modal -->
+  <div id="edit-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Edit Profile</h3>
+        <button class="modal-close" id="close-edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body edit-modal-body">
+        <label class="field-label">Display Name</label>
+        <input type="text" class="field-input" id="ep-name"/>
+        <label class="field-label">Username</label>
+        <input type="text" class="field-input" id="ep-username"/>
+        <label class="field-label">Bio</label>
+        <textarea class="field-input" id="ep-bio" rows="3"></textarea>
+        <label class="field-label">Languages (comma separated)</label>
+        <input type="text" class="field-input" id="ep-langs"/>
+        <label class="field-label">Website</label>
+        <input type="text" class="field-input" id="ep-website" placeholder="https://yoursite.dev"/>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline" id="cancel-edit">Cancel</button>
+        <button class="btn-primary" id="save-edit" style="width:auto;padding:10px 22px;">Save changes</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="compose-modal-mount"></div>
+
+  <script src="shared.js"></script>
+  <script>
+    document.getElementById('sidebar-mount').outerHTML = sidebarHTML('profile.html');
+    document.getElementById('right-mount').outerHTML = rightPanelHTML();
+    document.getElementById('compose-modal-mount').outerHTML = composeModalHTML();
+    renderTrending(document.getElementById('trending-container'));
+    renderSuggestions(document.getElementById('suggestions-container'));
+
+    function fillProfile() {
+      const u = FORKD.user;
+      document.getElementById('p-name').textContent = u.name;
+      document.getElementById('p-handle').textContent = `@${u.username}`;
+      document.getElementById('p-bio').textContent = u.bio;
+      document.getElementById('profile-avatar').textContent = u.initials;
+      const myPosts = FORKD.posts.filter(p => p.userId === 'me');
+      document.getElementById('p-posts').textContent = myPosts.length;
+      const langMap = {JavaScript:'js',TypeScript:'ts',Python:'py',Rust:'rs',Go:'go'};
+      document.getElementById('p-langs').innerHTML = u.langs.map(l => `<span class="lang-tag ${langMap[l]||'js'}">${escapeHTML(l)}</span>`).join('');
+    }
+
+    function renderPosts() {
+      const myPosts = FORKD.posts.filter(p => p.userId === 'me');
+      const el = document.getElementById('my-posts');
+      el.innerHTML = myPosts.length
+        ? myPosts.map(renderPostCard).join('')
+        : `<div style="padding:40px 24px;text-align:center;color:var(--text-4);font-family:var(--font-code);font-size:14px;">No posts yet — hit "New Post" to share something.</div>`;
+      if (myPosts.length) bindPostActions(el);
+    }
+
+    function renderRepos() {
+      const el = document.getElementById('tab-repos');
+      if (FORKD.user.github) {
+        el.innerHTML = `
+          <div class="contrib-section">
+            <div class="contrib-title">Contribution activity — @${escapeHTML(FORKD.user.github)}</div>
+            <div class="github-stats-row">
+              ${[{v:FORKD.repos.length,l:'Repos'},{v:'1,284',l:'Contributions'},{v:'2.2k',l:'Total stars'},{v:'248',l:'Followers'}].map(s=>`
+              <div class="gs-card"><div class="gs-val">${s.v}</div><div class="gs-label">${s.l}</div></div>`).join('')}
+            </div>
+            <div class="contrib-grid">
+              ${Array.from({length:26*7},()=>{const r=Math.random();return r>.75?'l4':r>.55?'l3':r>.38?'l2':r>.22?'l1':''}).map(c=>`<div class="cc ${c}"></div>`).join('')}
+            </div>
+          </div>
+          <div class="repos-grid">
+            ${FORKD.repos.map(r=>`
+            <div class="repo-card">
+              <div class="repo-name">${escapeHTML(r.name)}</div>
+              <div class="repo-desc">${escapeHTML(r.desc)}</div>
+              <div class="repo-meta">
+                <span><span class="lang-dot" style="background:${r.color}"></span>${escapeHTML(r.lang)}</span>
+                <span>★ ${r.stars.toLocaleString()}</span>
+                <span>⑂ ${r.forks}</span>
+              </div>
+            </div>`).join('')}
+          </div>`;
+        document.getElementById('p-repos').textContent = FORKD.repos.length;
+      } else {
+        el.innerHTML = `
+          <div class="github-connect-bar">
+            <div class="gcb-left">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="var(--text-2)"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+              <div><div class="gcb-title">Connect your GitHub</div><div class="gcb-sub">Show your repos and contribution graph</div></div>
+            </div>
+            <button class="btn-outline" id="gh-connect-repos">Connect</button>
+          </div>`;
+        document.getElementById('gh-connect-repos')?.addEventListener('click', () => document.getElementById('gh-modal').classList.remove('hidden'));
+      }
+    }
+
+    function renderActivity() {
+      document.getElementById('tab-activity').innerHTML = `
+        <div class="activity-list">
+          ${[
+            {icon:'★', text:'Starred <a class="act-link" href="#">axum</a> — Rust HTTP framework',time:'2h ago'},
+            {icon:'⑂', text:'Forked <a class="act-link" href="#">rust-web-framework-comparison</a>',time:'1d ago'},
+            {icon:'✦', text:'Opened PR #24 in <a class="act-link" href="#">react-hooks-x</a> — "Add useDeferredState"',time:'2d ago'},
+            {icon:'◉', text:'Pushed 3 commits to <a class="act-link" href="#">devlog</a> · main',time:'3d ago'},
+            {icon:'★', text:'Starred <a class="act-link" href="#">zed-editor</a> — GPU-accelerated code editor',time:'4d ago'},
+          ].map(a=>`
+          <div class="activity-item">
+            <div class="act-icon">${a.icon}</div>
+            <div>
+              <div class="act-text">${a.text}</div>
+              <div class="act-time">${a.time}</div>
+            </div>
+          </div>`).join('')}
+        </div>`;
+    }
+
+    // tab switching
+    document.querySelectorAll('.ptab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.ptab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        ['posts','repos','activity'].forEach(t => document.getElementById(`tab-${t}`).classList.add('hidden'));
+        document.getElementById(`tab-${tab.dataset.tab}`).classList.remove('hidden');
+      });
+    });
+
+    // GitHub modal
+    document.getElementById('gh-connect-btn').addEventListener('click', () => document.getElementById('gh-modal').classList.remove('hidden'));
+    document.getElementById('close-gh').addEventListener('click', () => document.getElementById('gh-modal').classList.add('hidden'));
+    document.getElementById('cancel-gh').addEventListener('click', () => document.getElementById('gh-modal').classList.add('hidden'));
+    document.getElementById('confirm-gh').addEventListener('click', () => {
+      const uname = document.getElementById('gh-username').value.trim();
+      if (!uname) return;
+      FORKD.user.github = uname;
+      saveState();
+      document.getElementById('gh-modal').classList.add('hidden');
+      document.getElementById('gh-connect-btn').innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>@${escapeHTML(uname)}`;
+      document.getElementById('gh-connect-btn').style.cssText='color:var(--accent);border-color:rgba(0,255,178,.4);';
+      renderRepos();
+    });
+
+    // edit profile modal
+    document.getElementById('edit-profile-btn').addEventListener('click', () => {
+      const u = FORKD.user;
+      document.getElementById('ep-name').value = u.name;
+      document.getElementById('ep-username').value = u.username;
+      document.getElementById('ep-bio').value = u.bio;
+      document.getElementById('ep-langs').value = u.langs.join(', ');
+      document.getElementById('ep-website').value = u.website||'';
+      document.getElementById('edit-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-edit').addEventListener('click', () => document.getElementById('edit-modal').classList.add('hidden'));
+    document.getElementById('cancel-edit').addEventListener('click', () => document.getElementById('edit-modal').classList.add('hidden'));
+    document.getElementById('save-edit').addEventListener('click', () => {
+      const u = FORKD.user;
+      u.name = document.getElementById('ep-name').value.trim()||u.name;
+      u.username = document.getElementById('ep-username').value.trim()||u.username;
+      u.bio = document.getElementById('ep-bio').value.trim()||u.bio;
+      u.langs = document.getElementById('ep-langs').value.split(',').map(s=>s.trim()).filter(Boolean);
+      u.website = document.getElementById('ep-website').value.trim();
+      u.initials = u.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+      saveState();
+      fillProfile();
+      document.getElementById('edit-modal').classList.add('hidden');
+      fillSidebarUser();
+    });
+
+    fillProfile();
+    renderPosts();
+    renderRepos();
+    renderActivity();
+  </script>
+</body>
+</html>

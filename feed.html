@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Forkd — Feed</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    .feed-tabs{display:flex;gap:4px;margin-top:12px;}
+    .feed-tab{background:none;border:none;color:var(--text-3);font-size:14px;font-weight:500;padding:7px 16px;border-radius:999px;transition:all .18s;}
+    .feed-tab.active{background:var(--bg-3);color:var(--text-1);}
+    .feed-tab:hover:not(.active){color:var(--text-2);}
+    .stories-bar{display:flex;gap:16px;padding:16px 24px;border-bottom:1px solid var(--border);overflow-x:auto;}
+    .story{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;flex-shrink:0;}
+    .story-ring{padding:2px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#4da8ff);}
+    .story-ring.seen{background:var(--bg-3);}
+    .story-label{font-size:11px;color:var(--text-3);font-family:var(--font-code);}
+    .add-story{width:36px;height:36px;border-radius:50%;background:var(--bg-2);border:1px dashed var(--border-md);display:flex;align-items:center;justify-content:center;color:var(--text-3);}
+  </style>
+</head>
+<body>
+  <div id="page-transition"></div>
+  <div class="app-layout">
+    <div id="sidebar-mount"></div>
+    <main class="main-col">
+      <div class="page-header">
+        <div class="page-title">Feed</div>
+        <div class="feed-tabs">
+          <button class="feed-tab active">For You</button>
+          <button class="feed-tab">Following</button>
+          <button class="feed-tab">Trending</button>
+        </div>
+      </div>
+
+      <!-- stories / activity strip -->
+      <div class="stories-bar">
+        <div class="story">
+          <div class="add-story"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+          <span class="story-label">Your post</span>
+        </div>
+        <div class="story"><div class="story-ring"><div class="avatar xs">PN</div></div><span class="story-label">priyanair</span></div>
+        <div class="story"><div class="story-ring"><div class="avatar xs">SC</div></div><span class="story-label">sarahchen</span></div>
+        <div class="story"><div class="story-ring seen"><div class="avatar xs">CM</div></div><span class="story-label">carlosm</span></div>
+        <div class="story"><div class="story-ring"><div class="avatar xs">RT</div></div><span class="story-label">dev_riku</span></div>
+        <div class="story"><div class="story-ring seen"><div class="avatar xs">MB</div></div><span class="story-label">mayabrooks</span></div>
+      </div>
+
+      <div id="feed-posts"></div>
+    </main>
+    <div id="right-mount"></div>
+  </div>
+
+  <!-- compose modal injected by shared.js -->
+  <div id="compose-modal-mount"></div>
+
+  <script src="shared.js"></script>
+  <script>
+    document.getElementById('sidebar-mount').outerHTML = sidebarHTML('feed.html');
+    document.getElementById('right-mount').outerHTML = rightPanelHTML();
+    document.getElementById('compose-modal-mount').outerHTML = composeModalHTML();
+
+    renderTrending(document.getElementById('trending-container'));
+    renderSuggestions(document.getElementById('suggestions-container'));
+
+    const feedEl = document.getElementById('feed-posts');
+    feedEl.innerHTML = FORKD.posts.map(renderPostCard).join('');
+    bindPostActions(feedEl);
+
+    document.querySelectorAll('.feed-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.feed-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>

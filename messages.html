@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Forkd — Messages</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    .messages-layout{display:grid;grid-template-columns:300px 1fr;height:calc(100vh - 61px);}
+    .msg-list{border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;}
+    .msg-list-header{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+    .msg-list-title{font-weight:700;font-size:15px;}
+    .new-msg-btn{background:none;border:1px solid var(--border-md);border-radius:var(--r);padding:5px 10px;color:var(--text-2);font-size:12px;display:flex;align-items:center;gap:5px;transition:all .18s;}
+    .new-msg-btn:hover{border-color:var(--accent);color:var(--accent);}
+    .msg-search{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;color:var(--text-3);}
+    .msg-search input{background:none;border:none;outline:none;color:var(--text-1);font-size:13px;width:100%;}
+    .msg-preview{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .18s;position:relative;}
+    .msg-preview:hover{background:var(--bg-2);}
+    .msg-preview.active{background:var(--accent-dim);}
+    .msg-preview-info{flex:1;overflow:hidden;}
+    .msg-preview-name{font-size:14px;font-weight:600;}
+    .msg-preview-text{font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .msg-preview-time{font-size:11px;color:var(--text-4);font-family:var(--font-code);white-space:nowrap;}
+    .msg-unread-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);position:absolute;right:18px;top:50%;transform:translateY(-50%);}
+
+    .thread{display:flex;flex-direction:column;height:100%;}
+    .thread-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+    .thread-name{font-weight:700;font-size:15px;}
+    .thread-status{font-size:12px;color:var(--accent);font-family:var(--font-code);}
+    .thread-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px;}
+    .thread-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--text-4);}
+    .bubble{max-width:72%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.5;}
+    .bubble.them{background:var(--bg-2);color:var(--text-2);border-radius:4px 16px 16px 16px;align-self:flex-start;}
+    .bubble.me{background:var(--accent);color:#000;font-weight:500;border-radius:16px 4px 16px 16px;align-self:flex-end;}
+    .bubble-wrap{display:flex;flex-direction:column;gap:2px;}
+    .bubble-wrap.me{align-items:flex-end;}
+    .bubble-time{font-size:11px;color:var(--text-4);font-family:var(--font-code);padding:0 4px;}
+    .thread-input-bar{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:center;}
+    .thread-input{flex:1;background:var(--bg-2);border:1px solid var(--border);border-radius:999px;color:var(--text-1);padding:10px 16px;font-size:14px;outline:none;transition:border-color .18s;}
+    .thread-input:focus{border-color:var(--accent);}
+    .send-btn{width:38px;height:38px;border-radius:50%;background:var(--accent);border:none;display:flex;align-items:center;justify-content:center;color:#000;flex-shrink:0;transition:opacity .18s;}
+    .send-btn:hover{opacity:.85;}
+    @media(max-width:720px){.messages-layout{grid-template-columns:1fr;}.msg-list{display:none;}}
+  </style>
+</head>
+<body>
+  <div id="page-transition"></div>
+  <div class="app-layout">
+    <div id="sidebar-mount"></div>
+    <main class="main-col">
+      <div class="page-header"><div class="page-title">Messages</div></div>
+      <div class="messages-layout">
+        <!-- list -->
+        <div class="msg-list">
+          <div class="msg-list-header">
+            <span class="msg-list-title">Inbox</span>
+            <button class="new-msg-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>New
+            </button>
+          </div>
+          <div class="msg-search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input placeholder="Search messages..."/>
+          </div>
+          <div id="msg-list-items"></div>
+        </div>
+        <!-- thread -->
+        <div id="thread-area" class="thread">
+          <div class="thread-empty">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".3"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            <p style="font-size:14px;">Select a conversation</p>
+          </div>
+        </div>
+      </div>
+    </main>
+    <div id="right-mount"></div>
+  </div>
+  <div id="compose-modal-mount"></div>
+
+  <script src="shared.js"></script>
+  <script>
+    document.getElementById('sidebar-mount').outerHTML = sidebarHTML('messages.html');
+    document.getElementById('right-mount').outerHTML = rightPanelHTML();
+    document.getElementById('compose-modal-mount').outerHTML = composeModalHTML();
+    renderTrending(document.getElementById('trending-container'));
+    renderSuggestions(document.getElementById('suggestions-container'));
+
+    const threads = {
+      1: [
+        { from:'them', text:'Hey! That Rust snippet you posted was amazing 🔥', time:'5m ago' },
+        { from:'them', text:'Can you share the full repo? I want to benchmark it against my Go setup.', time:'4m ago' },
+        { from:'me',   text:"Sure! It's on my profile page — forkd/alexkim/forkd-cli", time:'2m ago' },
+      ],
+      2: [
+        { from:'them', text:"Hey, I saw your post about clean architecture. Let's collaborate on something open source?", time:'1h ago' },
+        { from:'me',   text:'Definitely interested! What did you have in mind?', time:'58m ago' },
+      ],
+      3: [
+        { from:'them', text:'Have you tried using container queries with Tailwind v4?', time:'3h ago' },
+      ],
+    };
+
+    let activeThread = null;
+
+    function renderMsgList() {
+      const el = document.getElementById('msg-list-items');
+      el.innerHTML = FORKD.messages.map(m => `
+        <div class="msg-preview ${activeThread === m.id ? 'active' : ''}" data-id="${m.id}">
+          <div class="avatar sm">${escapeHTML(m.initials)}</div>
+          <div class="msg-preview-info">
+            <div class="msg-preview-name">${escapeHTML(m.user)}</div>
+            <div class="msg-preview-text">${escapeHTML(m.preview)}</div>
+          </div>
+          <div>
+            <div class="msg-preview-time">${escapeHTML(m.time)}</div>
+          </div>
+          ${m.id===1?'<div class="msg-unread-dot"></div>':''}
+        </div>`).join('');
+      el.querySelectorAll('.msg-preview').forEach(el => {
+        el.addEventListener('click', () => {
+          activeThread = parseInt(el.dataset.id);
+          renderMsgList();
+          openThread(FORKD.messages.find(m => m.id === activeThread));
+        });
+      });
+    }
+
+    function openThread(m) {
+      const msgs = threads[m.id] || [];
+      document.getElementById('thread-area').innerHTML = `
+        <div class="thread-header">
+          <div class="avatar sm">${escapeHTML(m.initials)}</div>
+          <div>
+            <div class="thread-name">${escapeHTML(m.user)}</div>
+            <div class="thread-status">● online</div>
+          </div>
+        </div>
+        <div class="thread-messages" id="thread-messages">
+          ${msgs.map(msg => `
+            <div class="bubble-wrap ${msg.from}">
+              <div class="bubble ${msg.from}">${escapeHTML(msg.text)}</div>
+              <div class="bubble-time">${escapeHTML(msg.time)}</div>
+            </div>`).join('')}
+        </div>
+        <div class="thread-input-bar">
+          <input class="thread-input" id="thread-input" placeholder="Send a message..."/>
+          <button class="send-btn" id="send-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>`;
+
+      const input = document.getElementById('thread-input');
+      const sendBtn = document.getElementById('send-btn');
+      const tm = document.getElementById('thread-messages');
+
+      function sendMsg() {
+        const txt = input.value.trim();
+        if (!txt) return;
+        threads[m.id] = threads[m.id] || [];
+        threads[m.id].push({ from:'me', text:txt, time:'just now' });
+        input.value = '';
+        const wrap = document.createElement('div');
+        wrap.className = 'bubble-wrap me';
+        wrap.innerHTML = `<div class="bubble me">${escapeHTML(txt)}</div><div class="bubble-time">just now</div>`;
+        tm.appendChild(wrap);
+        tm.scrollTop = tm.scrollHeight;
+      }
+      sendBtn.addEventListener('click', sendMsg);
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
+    }
+
+    renderMsgList();
+  </script>
+</body>
+</html>

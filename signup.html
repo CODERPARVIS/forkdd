@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Forkd — Create Account</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    body{display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;}
+    .auth-bg{position:fixed;inset:0;z-index:0;}
+    .auth-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(8,1fr);gap:1px;opacity:.15;}
+    .grid-cell{background:var(--bg-2);border-radius:3px;transition:background .8s,opacity .8s;}
+    .grid-cell.lit{background:var(--accent);opacity:.6;}
+    .auth-glow{position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(0,255,178,.07) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;}
+    .auth-container{position:relative;z-index:1;background:var(--bg-1);border:1px solid var(--border-md);border-radius:24px;padding:40px;width:440px;box-shadow:0 40px 80px rgba(0,0,0,.6);}
+    .auth-logo{display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+    .auth-tagline{font-size:13px;color:var(--text-3);margin-bottom:24px;font-family:var(--font-code);}
+    .auth-form{display:flex;flex-direction:column;gap:11px;}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .divider-or{display:flex;align-items:center;gap:12px;color:var(--text-4);font-size:12px;}
+    .divider-or::before,.divider-or::after{content:'';flex:1;height:1px;background:var(--border);}
+    .auth-footer{text-align:center;font-size:13px;color:var(--text-3);margin-top:16px;}
+    .auth-footer a{color:var(--accent);font-weight:600;}
+    .terms{font-size:12px;color:var(--text-4);text-align:center;line-height:1.5;}
+    .terms a{color:var(--text-3);}
+    .lang-picker{display:flex;flex-wrap:wrap;gap:6px;}
+    .lang-opt{font-size:12px;font-family:var(--font-code);padding:4px 10px;border-radius:999px;border:1px solid var(--border);color:var(--text-3);cursor:pointer;transition:all .18s;}
+    .lang-opt.selected{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+  </style>
+</head>
+<body>
+  <div id="page-transition"></div>
+  <div class="auth-bg">
+    <div class="auth-grid" id="auth-grid"></div>
+    <div class="auth-glow"></div>
+  </div>
+
+  <div class="auth-container">
+    <div class="auth-logo">
+      <div class="logo-mark">
+        <svg width="22" height="22" viewBox="0 0 36 36" fill="none">
+          <circle cx="18" cy="10" r="6" fill="#00FFB2"/>
+          <circle cx="8"  cy="28" r="5" fill="#00FFB2" opacity=".6"/>
+          <circle cx="28" cy="28" r="5" fill="#00FFB2" opacity=".6"/>
+          <line x1="18" y1="16" x2="8"  y2="23" stroke="#00FFB2" stroke-width="2" opacity=".5"/>
+          <line x1="18" y1="16" x2="28" y2="23" stroke="#00FFB2" stroke-width="2" opacity=".5"/>
+          <line x1="8"  y1="23" x2="28" y2="23" stroke="#00FFB2" stroke-width="2" opacity=".3"/>
+        </svg>
+      </div>
+      <span class="logo-wordmark">forkd</span>
+    </div>
+    <p class="auth-tagline">// join the community. ship together.</p>
+
+    <div class="auth-form">
+      <button class="btn-github" id="github-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+        Sign up with GitHub
+      </button>
+      <div class="divider-or"><span>or create with email</span></div>
+      <div class="two-col">
+        <input type="text" class="field-input" id="fname" placeholder="Full name"/>
+        <input type="text" class="field-input" id="uname" placeholder="@username"/>
+      </div>
+      <input type="email" class="field-input" id="email" placeholder="Email address"/>
+      <input type="password" class="field-input" id="password" placeholder="Password (8+ chars)"/>
+
+      <div>
+        <label class="field-label">Your languages</label>
+        <div class="lang-picker" id="lang-picker">
+          <span class="lang-opt" data-lang="JavaScript">JavaScript</span>
+          <span class="lang-opt" data-lang="TypeScript">TypeScript</span>
+          <span class="lang-opt" data-lang="Python">Python</span>
+          <span class="lang-opt" data-lang="Rust">Rust</span>
+          <span class="lang-opt" data-lang="Go">Go</span>
+          <span class="lang-opt" data-lang="C++">C++</span>
+          <span class="lang-opt" data-lang="Java">Java</span>
+          <span class="lang-opt" data-lang="Swift">Swift</span>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="signup-btn">Create account →</button>
+      <p class="terms">By signing up you agree to our <a href="#">Terms</a> and <a href="#">Privacy Policy</a></p>
+    </div>
+    <p class="auth-footer">Already on Forkd? <a href="#" id="goto-login">Sign in</a></p>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    buildAuthGrid(document.getElementById('auth-grid'));
+    const selectedLangs = new Set();
+    document.querySelectorAll('.lang-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        opt.classList.toggle('selected');
+        selectedLangs.has(opt.dataset.lang) ? selectedLangs.delete(opt.dataset.lang) : selectedLangs.add(opt.dataset.lang);
+      });
+    });
+    document.getElementById('goto-login').addEventListener('click', e => { e.preventDefault(); navigateTo('login.html'); });
+    document.getElementById('github-btn').addEventListener('click', () => navigateTo('feed.html'));
+    document.getElementById('signup-btn').addEventListener('click', () => {
+      const name = document.getElementById('fname').value.trim();
+      const uname = document.getElementById('uname').value.trim().replace('@','');
+      if (!name || !uname) return;
+      FORKD.user.name = name;
+      FORKD.user.username = uname;
+      FORKD.user.initials = name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+      FORKD.user.langs = [...selectedLangs];
+      saveState();
+      navigateTo('feed.html');
+    });
+  </script>
+</body>
+</html>

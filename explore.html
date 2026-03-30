@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Forkd — Explore</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    .search-bar{display:flex;align-items:center;gap:10px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r);padding:11px 16px;margin-top:14px;color:var(--text-3);}
+    .search-bar input{background:none;border:none;outline:none;color:var(--text-1);font-size:15px;width:100%;font-family:var(--font-ui);}
+    .search-bar input::placeholder{color:var(--text-4);}
+    .tag-strip{display:flex;flex-wrap:wrap;gap:8px;padding:16px 24px;border-bottom:1px solid var(--border);}
+    .etag{font-size:13px;font-family:var(--font-code);color:var(--text-3);padding:5px 14px;border-radius:999px;border:1px solid var(--border);cursor:pointer;transition:all .18s;}
+    .etag:hover,.etag.active{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+    .explore-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);}
+    .explore-card{background:var(--bg-0);padding:20px;cursor:pointer;transition:background .18s;}
+    .explore-card:hover{background:var(--bg-1);}
+    .ec-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+    .ec-user{display:flex;align-items:center;gap:10px;}
+    .ec-name{font-weight:600;font-size:14px;}
+    .ec-handle{font-size:12px;color:var(--text-3);font-family:var(--font-code);}
+    .ec-bio{font-size:13px;color:var(--text-3);line-height:1.5;margin-bottom:10px;}
+    .ec-langs{display:flex;gap:6px;flex-wrap:wrap;}
+    .ec-stats{display:flex;gap:14px;margin-top:12px;font-size:12px;color:var(--text-4);font-family:var(--font-code);}
+    .repo-section{padding:24px;}
+    .section-title{font-size:16px;font-weight:700;margin-bottom:14px;letter-spacing:-.02em;}
+    .repo-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;}
+    .repo-card{background:var(--bg-1);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;transition:border-color .18s;cursor:pointer;}
+    .repo-card:hover{border-color:var(--border-md);}
+    .repo-name{font-size:13px;font-weight:600;color:var(--blue);font-family:var(--font-code);margin-bottom:5px;}
+    .repo-desc{font-size:12px;color:var(--text-3);margin-bottom:12px;line-height:1.5;}
+    .repo-meta{display:flex;gap:12px;font-size:11px;color:var(--text-4);font-family:var(--font-code);}
+    .lang-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px;}
+    .explore-section{border-bottom:1px solid var(--border);}
+    .explore-heading{font-size:15px;font-weight:700;padding:16px 24px 8px;letter-spacing:-.02em;}
+  </style>
+</head>
+<body>
+  <div id="page-transition"></div>
+  <div class="app-layout">
+    <div id="sidebar-mount"></div>
+    <main class="main-col">
+      <div class="page-header">
+        <div class="page-title">Explore</div>
+        <div class="search-bar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="search-input" placeholder="Search developers, tags, repos..."/>
+        </div>
+      </div>
+
+      <div class="tag-strip">
+        <span class="etag active">#all</span>
+        <span class="etag">#javascript</span>
+        <span class="etag">#rust</span>
+        <span class="etag">#python</span>
+        <span class="etag">#devops</span>
+        <span class="etag">#opensource</span>
+        <span class="etag">#webdev</span>
+        <span class="etag">#ai</span>
+        <span class="etag">#systemdesign</span>
+      </div>
+
+      <div class="explore-section">
+        <div class="explore-heading">Developers to follow</div>
+        <div class="explore-grid" id="explore-grid"></div>
+      </div>
+
+      <div class="repo-section">
+        <div class="section-title">Trending Repositories</div>
+        <div class="repo-row" id="repo-grid"></div>
+        <div class="section-title" style="margin-top:8px;">Trending Posts</div>
+        <div id="trending-posts"></div>
+      </div>
+    </main>
+    <div id="right-mount"></div>
+  </div>
+  <div id="compose-modal-mount"></div>
+
+  <script src="shared.js"></script>
+  <script>
+    document.getElementById('sidebar-mount').outerHTML = sidebarHTML('explore.html');
+    document.getElementById('right-mount').outerHTML = rightPanelHTML();
+    document.getElementById('compose-modal-mount').outerHTML = composeModalHTML();
+    renderTrending(document.getElementById('trending-container'));
+    renderSuggestions(document.getElementById('suggestions-container'));
+
+    function renderExploreGrid(users) {
+      const g = document.getElementById('explore-grid');
+      g.innerHTML = users.map(u => `
+        <div class="explore-card">
+          <div class="ec-top">
+            <div class="ec-user">
+              <div class="avatar sm">${escapeHTML(u.initials)}</div>
+              <div>
+                <div class="ec-name">${escapeHTML(u.name)}</div>
+                <div class="ec-handle">@${escapeHTML(u.handle)}</div>
+              </div>
+            </div>
+            <button class="follow-btn" onclick="this.classList.toggle('following');this.textContent=this.classList.contains('following')?'Following':'Follow'">Follow</button>
+          </div>
+          <div class="ec-bio">${escapeHTML(u.bio)}</div>
+          <div class="ec-langs">${u.langs.map(l=>`<span class="lang-tag ${l}">${({js:'JS',ts:'TS',py:'Py',rs:'Rs',go:'Go'})[l]||l}</span>`).join('')}</div>
+          <div class="ec-stats"><span>⑂ 48 repos</span><span>★ 1.2k stars</span></div>
+        </div>`).join('');
+    }
+
+    renderExploreGrid(FORKD.exploreUsers);
+
+    document.getElementById('repo-grid').innerHTML = FORKD.repos.map(r => `
+      <div class="repo-card">
+        <div class="repo-name">${escapeHTML(r.name)}</div>
+        <div class="repo-desc">${escapeHTML(r.desc)}</div>
+        <div class="repo-meta">
+          <span><span class="lang-dot" style="background:${r.color}"></span>${escapeHTML(r.lang)}</span>
+          <span>★ ${r.stars.toLocaleString()}</span>
+          <span>⑂ ${r.forks}</span>
+        </div>
+      </div>`).join('');
+
+    const trendPosts = FORKD.posts.slice().sort((a,b) => b.likes - a.likes).slice(0,2);
+    const tp = document.getElementById('trending-posts');
+    tp.innerHTML = trendPosts.map(renderPostCard).join('');
+    bindPostActions(tp);
+
+    document.getElementById('search-input').addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      renderExploreGrid(q ? FORKD.exploreUsers.filter(u =>
+        u.name.toLowerCase().includes(q) || u.handle.includes(q) || u.bio.toLowerCase().includes(q)
+      ) : FORKD.exploreUsers);
+    });
+
+    document.querySelectorAll('.etag').forEach(tag => {
+      tag.addEventListener('click', () => {
+        document.querySelectorAll('.etag').forEach(t => t.classList.remove('active'));
+        tag.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>

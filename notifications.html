@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Forkd — Notifications</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    .notif-filter{display:flex;gap:4px;padding:12px 24px;border-bottom:1px solid var(--border);}
+    .nf-btn{background:none;border:none;color:var(--text-3);font-size:13px;font-weight:500;padding:6px 14px;border-radius:999px;transition:all .18s;}
+    .nf-btn.active{background:var(--bg-3);color:var(--text-1);}
+    .notif-item{display:flex;align-items:flex-start;gap:14px;padding:16px 24px;border-bottom:1px solid var(--border);transition:background .18s;cursor:pointer;}
+    .notif-item:hover{background:var(--bg-1);}
+    .notif-item.unread{background:rgba(0,255,178,.03);}
+    .notif-item.unread::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0;margin-top:6px;}
+    .notif-icon{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .notif-icon.like   {background:rgba(255,91,91,.12);   color:var(--red);}
+    .notif-icon.comment{background:rgba(77,168,255,.12);  color:var(--blue);}
+    .notif-icon.follow {background:rgba(0,255,178,.1);    color:var(--accent);}
+    .notif-icon.fork   {background:rgba(255,209,102,.12); color:var(--yellow);}
+    .notif-icon.mention{background:rgba(176,107,255,.12); color:#b06bff;}
+    .notif-body{flex:1;}
+    .notif-text{font-size:14px;color:var(--text-2);line-height:1.5;}
+    .notif-text strong{color:var(--text-1);font-weight:600;}
+    .notif-time{font-size:12px;color:var(--text-4);font-family:var(--font-code);margin-top:3px;}
+    .notif-thumb{width:44px;height:44px;border-radius:8px;background:var(--bg-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px;color:var(--text-3);}
+    .mark-read-btn{display:block;margin:12px 24px;background:none;border:none;color:var(--text-3);font-size:13px;font-family:var(--font-code);cursor:pointer;transition:color .18s;}
+    .mark-read-btn:hover{color:var(--accent);}
+    .empty-state{padding:60px 24px;text-align:center;color:var(--text-4);}
+    .empty-icon{font-size:48px;margin-bottom:12px;opacity:.3;}
+  </style>
+</head>
+<body>
+  <div id="page-transition"></div>
+  <div class="app-layout">
+    <div id="sidebar-mount"></div>
+    <main class="main-col">
+      <div class="page-header">
+        <div class="page-title">Notifications</div>
+      </div>
+      <div class="notif-filter">
+        <button class="nf-btn active" data-filter="all">All</button>
+        <button class="nf-btn" data-filter="like">Likes</button>
+        <button class="nf-btn" data-filter="comment">Comments</button>
+        <button class="nf-btn" data-filter="follow">Follows</button>
+        <button class="nf-btn" data-filter="fork">Forks</button>
+      </div>
+      <button class="mark-read-btn" id="mark-read">Mark all as read</button>
+      <div id="notif-list"></div>
+    </main>
+    <div id="right-mount"></div>
+  </div>
+  <div id="compose-modal-mount"></div>
+
+  <script src="shared.js"></script>
+  <script>
+    document.getElementById('sidebar-mount').outerHTML = sidebarHTML('notifications.html');
+    document.getElementById('right-mount').outerHTML = rightPanelHTML();
+    document.getElementById('compose-modal-mount').outerHTML = composeModalHTML();
+    renderTrending(document.getElementById('trending-container'));
+    renderSuggestions(document.getElementById('suggestions-container'));
+
+    const ICONS = {
+      like:    `<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>`,
+      comment: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>`,
+      follow:  `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+      fork:    `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M18 9a9 9 0 01-9 9"/></svg>`,
+      mention: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 006 0v-1a10 10 0 10-3.92 7.94"/></svg>`,
+    };
+
+    let activeFilter = 'all';
+    let notifs = [...FORKD.notifications];
+
+    function renderNotifs() {
+      const list = document.getElementById('notif-list');
+      const filtered = activeFilter === 'all' ? notifs : notifs.filter(n => n.type === activeFilter);
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty-state"><div class="empty-icon">🔔</div><p>No notifications here.</p></div>`;
+        return;
+      }
+      list.innerHTML = filtered.map((n,i) => `
+        <div class="notif-item ${n.unread ? 'unread' : ''}" data-idx="${i}">
+          <div class="notif-icon ${n.type}">${ICONS[n.type]||''}</div>
+          <div class="notif-body">
+            <div class="notif-text"><strong>${escapeHTML(n.user)}</strong> ${escapeHTML(n.text)}</div>
+            <div class="notif-time">${escapeHTML(n.time)}</div>
+          </div>
+          <div class="notif-thumb">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".4"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>
+          </div>
+        </div>`).join('');
+
+      list.querySelectorAll('.notif-item').forEach(el => {
+        el.addEventListener('click', () => {
+          const i = parseInt(el.dataset.idx);
+          notifs[i].unread = false;
+          renderNotifs();
+        });
+      });
+    }
+
+    document.querySelectorAll('.nf-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nf-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter;
+        renderNotifs();
+      });
+    });
+
+    document.getElementById('mark-read').addEventListener('click', () => {
+      notifs.forEach(n => n.unread = false);
+      renderNotifs();
+      // clear badge in sidebar
+      document.querySelector('.badge') && (document.querySelector('.badge').textContent = '');
+    });
+
+    renderNotifs();
+  </script>
+</body>
+</html>
